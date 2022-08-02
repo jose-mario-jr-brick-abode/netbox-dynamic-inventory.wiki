@@ -1,40 +1,5 @@
 ``Technical docs, what endpoints are being used, extracted from DR``
-
-# Table of Contents 
-
-1. Overview
-1.1. Introduction
-1.2. Executive Summary
-1.3. Requirements
-1.4. Architectural Overview
-1.5. Deployment
-2. Implementation
-2.1. Introduction
-2.2. Executive Summary
-2.2.1. Workflow of the tool
-2.2.1.1. Ansible
-2.2.1.2. Oxidized
-2.3. General Requirements
-2.4. Engineering Overview
-2.4.1. Software Validation
-2.4.2. Containerization
-2.4.3. Deployment
-2.4.4. Devices Access
-2.4.4.2. Oxidized
-2.5. Inventory Management
-2.5.1 Introduction
-2.5.2. Implementation
-2.5.3. Requirements
-2.5.4. Instructions
-2.5.4.1 Ansible
-2.5.4.2 Oxidized
-2.5.5. Examples
-2.5.5.1 Ansible
-2.5.5.2 Oxidized
-2.5.6. Troubleshooting
-2.6. Consideration and Caveats
-3. Conclusion
-4. References
+`` This first stage is just transferring the text from dr to here
 
 # 1. Overview 
 
