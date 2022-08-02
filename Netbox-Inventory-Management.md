@@ -260,3 +260,315 @@ In order to update the Ansible projects, the user needs to change to the directo
 
 | <img src="https://user-images.githubusercontent.com/110418301/182354690-c33fb430-44e4-418e-a86a-5149506a2385.png" alt="drawing" width="60"/> | These commands might cause some conflict, due to local changes on the configuration for instance, that needs to be solved manually. |
 | - | - |
+
+2. Set the Netbox configuration and any desired filter on the <project_folder>/playbooks/config_var/vars.yml:
+
+```yaml
+> vim ~/<project_name>/playbooks/config_vars/vars.yml
+
+- api_url: https://netbox.weworkers.io/
+
+- netbox_token: xxxxxxxxx
+
+- regions: [amer,latam]
+
+- vendors: []
+
+- name_equals_to: ""
+
+- name_not_equals_to: ""
+
+- name_contains: ""
+
+- name_not_contains: ""
+
+- name_starts_with: "" 
+
+- name_not_starts_with: ""
+
+- name_ends_with: ""
+
+- name_not_ends_with: ""
+```
+
+3. Run the <project_folder>/playbooks/get_inventory_file.yml:
+```bash
+> cd ~/<project_name>/playbooks/
+> ./run_playbook get_inventory_file.yml
+```
+
+4. Check the generated <project_folder>/playbooks/hosts.ini:
+```bash
+> cd ~/<project_name
+>/playbooks/> vim hosts.ini
+```
+
+#### 2.5.4.2 Oxidized
+
+In order to update the Oxidized project, the user needs to change to the project directory and execute the following steps:
+
+1. Stop any running Oxidized instance:
+```bash
+> cd ~/oxidized
+> ./stop_oxidized.sh
+```
+
+2. Update the Oxidized repository:
+```bash
+> cd ~/oxidized
+> git stash 
+> git pull
+> git submodule update --init
+> git stash apply
+```
+
+| <img src="https://user-images.githubusercontent.com/110418301/182354690-c33fb430-44e4-418e-a86a-5149506a2385.png" alt="drawing" width="60"/> | These commands might cause some conflict, due to local changes on the configuration for instance, that needs to be solved manually. |
+| - | - |
+
+3. Set the Netbox configuration on the ~/oxidized/src/vars.yml file:
+```yaml
+> vim ~/oxidized/src/vars.yml
+- netbox_url: https://netbox.weworkers.io/
+- netbox_token: xxxxxxxx
+- region: [amer, latam]
+```
+4. Start the Oxidized instance:
+```bash
+> cd ~/oxidized
+> ./start_oxidized.sh
+```
+
+5. Check Oxidized logs and the devices that were retrieved:
+```bash
+> docker logs oxidized_1 -f
+```
+
+### 2.5.5. Examples
+This section provides some quick examples on how to apply the Netbox filters for Ansible projects, and the expected results of the playbooks and Oxidized execution.
+
+#### 2.5.5.1 Ansible
+In summary, the user needs to update the project repository folder, set the Netbox information, generate the inventory file using the playbook, then execute any desired playbook. Here is an example of the necessary commands considering the Firmware Update project:
+
+1) Synchronize the local and remote GitHub data repositories
+```bash
+> cd ~/firmware-update
+> git stash 
+> git pull
+> git submodule update --init --recursive
+> git stash apply
+> make
+```
+
+2) Setting the Netbox information on playbooks/config_vars/vars.yml file. Assuming that we want to get all the Juniper devices on the AMER region, which starts with the name LAX7, we would need to set the regions, vendors and name_starts_with fields like this:
+
+```yaml
+> vim ~/firmare-update/playbooks/config_vars/vars.yml
+
+- api_url: https://netbox.weworkers.io/
+
+- netbox_token: ef40lodksm39snd93md9m3md93m
+
+- regions: [amer]
+
+- vendors: [junipers]
+
+- name_equals_to: ""
+
+- name_not_equals_to: ""
+
+- name_contains: ""
+
+- name_not_contains: ""
+
+- name_starts_with: "LAX7" 
+
+- name_not_starts_with: ""
+
+- name_ends_with: ""
+
+- name_not_ends_with: ""
+```
+
+3) Now, you can generate the inventory file from Netbox executing the following playbook:
+```bash
+> cd ~/firmware-update/playbooks/
+
+> ./run_playbook get_inventory_file.yml
+PLAY [Create inventory file from Netbox] ****************************************************************************
+
+TASK [Generate inventory file] ****************************************************************************
+
+TASK [netbox_data : Getting inventory from netbox] ****************************************************************************ok: [localhost -> localhost]
+
+
+PLAY RECAP ****************************************************************************
+
+localhost                  : ok=1    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```
+
+The playbook will pull the Juniper hosts from the AMER region that starts with LAX7, and save them in the hosts.ini in the following format:
+
+```ini
+[ciscos_local_site]
+
+[ciscos_data_center]
+
+[cisco_wlcs_local_site]
+
+[cisco_wlcs_data_center]
+
+[opengears_local_site]
+
+[opengears_data_center]
+
+[junipers_local_site]
+lax7-34a-0_10.60.250.95_   ansible_host=10.60.250.95  ansible_port=22
+lax7-34b-0_10.60.250.96_   ansible_host=10.60.250.96  ansible_port=22
+lax7-35a-0_10.60.250.97_   ansible_host=10.60.250.97  ansible_port=22
+lax7-35b-0_10.60.250.98_   ansible_host=10.60.250.98  ansible_port=22
+lax7-36a-0_10.60.250.115_  ansible_host=10.60.250.115 ansible_port=22
+lax7-36b-0_10.60.250.116_  ansible_host=10.60.250.116 ansible_port=22
+lax7-core-0_10.60.21.255_  ansible_host=10.60.21.255  ansible_port=22
+lax7-distro-0_10.60.250.1_ ansible_host=10.60.250.1   ansible_port=22
+lax7-isp01-0_10.60.250.3_  ansible_host=10.60.250.3   ansible_port=22
+lax7-isp02-0_10.60.250.4_  ansible_host=10.60.250.4   ansible_port=22
+lax7-mgmt01-0_10.60.250.5_ ansible_host=10.60.250.5   ansible_port=22
+
+[junipers_data_center]
+
+[brocades_local_site]
+
+[brocades_data_center]
+
+[palos_local_site]
+
+[palos_data_center]
+
+[fortinets_local_site]
+
+[fortinets_data_center]
+
+[zonedirectors_local_site]
+
+[zonedirectors_data_center]
+
+[ciscos:children]
+ciscos_local_site
+ciscos_data_center
+
+[cisco_wlcs:children]
+cisco_wlcs_local_site
+cisco_wlcs_data_center
+
+[opengears:children]
+opengears_local_site
+opengears_data_center
+
+[junipers:children]
+junipers_local_site
+junipers_data_center
+
+[brocades:children]
+brocades_local_site
+brocades_data_center
+
+[palos:children]
+palos_local_site
+palos_data_center
+
+[fortinets:children]
+fortinets_local_site
+fortinets_data_center
+
+[zonedirectors:children]
+zonedirectors_local_site
+zonedirectors_data_center
+```
+
+The hosts.ini file is used to separate devices by groups and subgroups, and it is consumed by all playbooks. For instance, the juniper_set_firmware_update.yml playbook expects to find a group named [junipers] inside the hosts.ini file, and in this case, it has the local_site and data_center child group.
+
+#### 2.5.5.2 Oxidized
+After setting the Netbox configuration, the user can check the Docker logs to see the devices and processes that Oxidized is running.
+
+This is a sample output:
+
+Check Oxidized logs and the devices that were retrieved:
+```log
+> docker logs oxidized_1 -f
+Identity added:  '/root/.ssh/bt-ansible-rsa' (/root/.ssh/bt-ansible-rsa)
+Identity added:  '/root/.ssh/id_rsa' (/root/.ssh/id_rsa)
+Identity added: /root/.ssh/vagrant_insecure_rsa (/root/.ssh/vagrant_insecure_rsa)
+# github.com:22 SSH-2.0-babeld-4f04c79d
+Matched key - github added as known_hosts!
+# github.com:22 SSH-2.0-babeld-4f04c79d
+* Started cron
+I, [2022-03-15T20:24:06.128371 #1]  INFO -- : Oxidized starting, running as pid 1
+I, [2022-03-15T20:24:06.139426 #1]  INFO -- : lib/oxidized/nodes.rb: Loading nodes
+I, [2022-03-15T20:24:06.140295 #1]  INFO -- : lib/oxidized/nodes.rb: Loaded 3702 nodes
+```
+
+### 2.5.6. Troubleshooting
+#### 2.5.6.1. Ansible
+
+For Ansible, in case any of the playbooks fail execution, you can find the execution logs under the path: ~/<project_name>/playbooks/logs. This should give enough input to troubleshoot the failing playbooks and/or devices.
+
+Ansible-based tools (e.g. Credentials Change and Firmware Updates) have a logging plugin that keeps track of each playbook execution with detailed information about the playbook, devices, and variables. For more detailed information, you can refer to the Improve Post-execution Traceability Deployment Report.
+
+If further assistance is needed, you should compress the logs directory and share them with Brick Abode either via email or Slack. You could save the logs in a zip file, indicating region, vendor, type of credential change, and date using the following command:
+```bash
+> cd ~/<project_name>/playbooks/
+> zip -r <region>_<vendor>_<type>_<date>.zip logs/
+```
+
+#### 2.5.6.2. Oxidized
+
+For Oxidized, you can check if it is running using:
+```bash
+> docker ps
+```
+
+The results will be similar to the following one:
+```bash
+CONTAINER ID   IMAGE           COMMAND                  CREATED         STATUS         PORTS          NAMES
+b26991077817   oxidized_1   "/bin/bash /etc/serv..."   5 seconds ago   Up 4 seconds   0.0.0.0:8889->8888/tcp, :::8889->8888/tcp   oxidized_1
+```
+
+If you need, you can save the logs and send them to BrickAbode team using the container’s name from the NAMES column above, on the command:
+```bash
+> docker logs oxidized_1 >& oxidized.stdout.log 2>& oxidized.stderr.log
+```
+
+You can see Oxidized logs using the command:
+
+```bash
+> docker logs -f oxidized_1
+```
+
+To check the devices that are failing, check the report using:
+```bash
+> cat ~/oxidized/src/outputs/ox_failed_nodes.log
+```
+
+## 2.6. Consideration and Caveats
+You can find below a brief overview of some considerations.
+
+Make sure the access to the systems is restricted only to authorized users.
+Always make sure that the names of the regions match the ones on Netbox and the ~/BT-Ansible/variables/region/ GitHub data repository.
+Make sure that the Netbox token is read-only and has no expiration date. Otherwise, it will need an update on the tools with a new token.
+
+# 3. Conclusion
+From the initial project discussion, we were able to finalize all milestones listed in the Requirements section and achieve the desired goal of connecting the Oxidized deployment and the Ansible-based tools dynamically to Netbox.
+
+Different meetings were hosted with WeWork to ensure the tools met their expectations. Security concerns were also taken into consideration keeping the best interest of WeWork in mind.
+
+All documentation and codebase were shared with WeWork.
+
+# 4. References 
+▪ [1] Docker, What is a container, [link](https://www.google.com/url?q=https://www.docker.com/resources/what-container&sa=D&source=editors&ust=1659439473827457&usg=AOvVaw2ucvQTXBGhqwWNc_pg-fR7)
+
+
+
+
+
+
+
