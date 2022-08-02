@@ -258,5 +258,5 @@ In order to update the Ansible projects, the user needs to change to the directo
 > make
 ```
 
-| <img src="https://user-images.githubusercontent.com/110418301/182354690-c33fb430-44e4-418e-a86a-5149506a2385.png" alt="drawing" width="50"/> | These commands might cause some conflict, due to local changes on the configuration for instance, that needs to be solved manually. |
+| <img src="https://user-images.githubusercontent.com/110418301/182354690-c33fb430-44e4-418e-a86a-5149506a2385.png" alt="drawing" width="60"/> | These commands might cause some conflict, due to local changes on the configuration for instance, that needs to be solved manually. |
 | - | - |
