@@ -64,16 +64,6 @@ For Ansible, we tested using the Firmware Updates repository. For both Ansible a
 
 WeWork has two AWS virtual machines in each region, one is dedicated for the Oxidized deployment and the other for executing the Ansible playbooks.
 
-### 3.3.3. Devices Access
-
-#### 3.3.3.1. Ansible
-
-The access to the devices in this project remains the same as the Credentials Change and Firmware Update project. This means that the Ansible playbooks access all the devices in scope through an SSH connection.
-
-#### 3.3.3.2. Oxidized
-
-This project uses the same connection as the Oxidized project. Thus, it still remains with the Oxidized models accessing all the devices in scope through an SSH connection only.
-
 ## 3.4. Inventory Management
 
 ### 3.4.2. Implementation
