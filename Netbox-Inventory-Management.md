@@ -1,46 +1,20 @@
-# 1. Overview
+# 1. Introduction
 
-## 1.1. Introduction
-
-WeWork hired Myriad (and Brick Abode, Myriad’s subcontractor) to build a tool for the Netbox Inventory Management project that generates an inventory list of devices from the Netbox API. This inventory list will be used by Oxidized and by the Ansible playbooks.
+WeWork hired Myriad (and Brick Abode, Myriad’s subcontractor) to build a tool for the Netbox Inventory Management project that generates an inventory list of devices from the Netbox API. This list will be used by Oxidized and by the Ansible playbooks.
 
 This will not only save time for WeWork, as the whole process will be automated, but also WeWork will benefit from an inventory list both dynamic and always updated.
 
-The project was completed and in this report, you will find details of how the project was executed and delivered.
-
-## 1.2. Executive Summary
-
-With the tool created on this project, WeWork will have a dynamic inventory list with all the needed devices fetched from Netbox API. This tool is used on the **Ansible-based tools** (Credentials Change and Firmware Update project) and the **Oxidized** models.
-
-The tool accesses the Netbox API filtering by region, device types, and roles to generate the correct list of devices to be used by Oxidized or the Ansible playbooks.
-
-For **Ansible**, we updated the playbook that was fetching and parsing the inventory devices from WeWork GitHub data repository to parse the information from the Netbox API. Once this project is delivered, WeWork’s GitHub data repository will continue to be used only to parse the variables and the device's credentials.
-
-For **Oxidized**, we updated the inventory list of the devices that were fetching and parsing from the WeWork GitHub data repository to parse the information from the Netbox API. Once this project is delivered, the WeWork GitHub data repository will continue to be used only to parse the device credentials.
-
-You will find detailed information on the **Implementation** section of this report.
-
-## 1.3. Requirements
-
-This project’s requirement was to create an inventory management solution to improve the usability of the Oxidized deployment and Ansible-based tools, by connecting them dynamically to the source of truth to inventory data for WeWork’s network devices’: Netbox.
+This tool is used on the **Ansible-based tools** (Credentials Change and Firmware Update project) and the **Oxidized** models. It accesses the Netbox API filtering by region, device types, and roles to generate the correct list of devices to be used by Oxidized or the Ansible playbooks.
 
 In addition to improving the usability of the tools, this also removes data duplication from the user-flow, as the existing inventory was stored in GitHub, statically.
 
-## 1.4. Architectural Overview
-
-The project involves delivering a tool that generates an inventory list of devices parsed from the Netbox API.
-
-The Ansible Playbooks and the Oxidized tool were using an inventory file parsed from the WeWork GitHub data repository, which needed to be updated manually by the WeWork team.
-
-This project is an extension of the other projects. The goal is to improve the generation of the inventory files used for both the Oxidized and the Ansible projects. Thus, the projects receiving the extension are Oxidized, Credentials Change, and Firmware Updates. Any future Ansible project will also use this new feature.
-
-## 1.5. Deployment
+## 2 Deployment
 
 This tool is an extension for other projects, thus the deployment is still the same as the Oxidized and Ansible projects: the deployment used several machines running Amazon Linux 2, each dedicated to one region related to the Oxidized and Ansible projects. Some of those machines act as Ansible controller machines running the Ansible playbooks, while others run the Oxidized tool. As the codebase was hosted in the Git repository on Brick Abode’s servers, we asked WeWork for the public SSH key for each of the Ansible controller machines to grant read permissions to the codebase repositories.
 
-# 2. Implementation
+# 3. Implementation
 
-## 2.1. Introduction
+## 3.1. Introduction
 
 This section details the implementation of the Netbox Inventory Management tool for both Ansible and Oxidized deployments. The **Executive Summary** in the following subsection summarizes the implementation’s technical details.
 
@@ -48,25 +22,15 @@ Then we present the **Engineering Overview** which contains details about the so
 
 The **General Requirements** subsection explains how to prepare the control machines for deployment and the Netbox tool to be used. The remaining subsections contain implementation details about the inventory generation, besides instructions, troubleshooting, considerations, and caveats that should be taken into consideration when using the present tools.
 
-## 2.2. Executive Summary
+## 3.2. Executive Summary
 
-To improve the usability of the automation tools that rely on Ansible (e.g. Credentials Change and Firmware Update), we implemented a new module to create the inventory file with the devices from Netbox.
-
-The Ansible playbooks use the `hosts.ini` file as the inventory list of devices to be executed. Ansible has available a Netbox collection that connects to Netbox API and generates the inventory dynamically on each playbook execution. This allows the inventory to be always updated, however, it does not allow the user to analyze the inventory list and check if it is appropriate, and also might cause unnecessary overhead on multiple playbook executions.
+Ansible has available a Netbox collection that connects to Netbox API and generates the inventory dynamically on each playbook execution. This allows the inventory to be always updated, however, it does not allow the user to analyze the inventory list and check if it is appropriate, and also might cause unnecessary overhead on multiple playbook executions.
 
 Besides that, this collection does not allow the automation to parse all the information that some playbooks need, for instance: local or data center devices. Moreover, the application of the desired filters (i.e: vendors, regions, names) on the official collection is overcomplex.
 
 Thus, we implemented a new custom module that abstracts the grouping filters by device vendors and roles and allows the user to set in a simple way other filters (see **Implementation** section for details). This common module is shared between the Ansible projects and the Oxidized deployments.
 
-For Ansible projects, we updated the `get_inventory_file.yml` playbook to generate the `hosts.ini` file with the devices present on Netbox. The `hosts.ini` file is not created during the execution of other playbooks, since the user might not want to execute the playbooks for all the devices. Additionally, for the Firmware Update project, the user needs to set manually the File Server host, since it is absent on Netbox. Thus, the `get_inventory_file.yml` file needs to be executed before other playbooks using the desired filter to generate the device list of interest.
-
-This playbook is present in the Credentials Change and Firmware Update project and it uses a common module present in the ansible-docker git repository, which is used as a git submodule in our Ansible tools. To import it in previous projects, you’ll need to pull the recent changes in the submodule and build the project Docker image.
-
-We also improved the Oxidized project by fetching the information from Netbox API. Oxidized executes the backup of the devices on the inventory periodically, considering the interval defined on Oxidized’s configuration. The standard behavior of Oxidized is to be always running. Thus, the inventory created for Oxidized is refreshed every 50 minutes automatically, keeping the inventory file updated.
-
-We tested both tools extensively in our local environment with a Netbox read-only token provided by the WeWork team and with the WeWork team on live test sessions.
-
-### 2.2.1. Workflow of the tool
+### 3.2.1. Workflow of the tool
 
 This section describes the required steps to use the delivered tools and their expected usage.
 
@@ -86,62 +50,33 @@ Once the repo is updated, you need to set the Netbox information on the `~/oxidi
 
 After that, you can start Oxidized again, and it should start fetching the device list from the Netbox API.
 
-## 2.4. Engineering Overview
+## 3.3. Engineering Overview
 
-This section presents the main points regarding our process of engineering, **Software Validation**, **Containerization**, **Deployment**, and **Devices Access**.
+This section presents the main points regarding our process of engineering, **Software Validation**, **Deployment**, and **Devices Access**.
 
-### 2.4.1. Software Validation
+### 3.3.1. Software Validation
 
 During development, the source code was validated with a Netbox token provided by WeWork, this token was generated from the WeWork’s Netbox instance used in the production environment.
 
 For Ansible, we tested using the Firmware Updates repository. For both Ansible and Oxidized projects, we fetched the devices from the regions AMER and LATAM.
 
-### 2.4.2. Containerization
-
-Containers are especially suitable for software deployment because.
-
-1. Software dependencies of one container do not interfere with the dependencies of other containers.
-
-2. Once a general-purpose container infrastructure is installed, running a specific containerized app is, in general, no more difficult than running the non-containerized counterpart.
-
-In particular, containers are a type of OS-level virtualization:
-
-> What is a container? A standardized unit of software.
-
-More explicitly: we can package a tool, or its dependencies only, in a container. This way we can have a tool, or its dependencies, in a container with Python, Ansible, SSH, Ruby & the Puma server (for Oxidized), and anything else it needs to run.
-
-When we run such a container, the machine running it (the host) does not know about versions or custom code, for example. They are all isolated in the container.
-
-Such virtualization is very convenient to avoid dependencies’ conflict and helps us guarantee that what we developed and tested on one machine will work anywhere that has Docker. Even if WeWork changes from Amazon Linux 2 to another distribution, the container will still work.
-
-The instructions on how to build the images are provided on the Oxidized v2 and Firmware Update / Credentials Change Delivery Reports.
-
-### 2.4.3. Deployment
+### 3.3.2. Deployment
 
 WeWork has two AWS virtual machines in each region, one is dedicated for the Oxidized deployment and the other for executing the Ansible playbooks.
 
-### 2.4.4. Devices Access
+### 3.3.3. Devices Access
 
-#### 2.4.4.1. Ansible
+#### 3.3.3.1. Ansible
 
 The access to the devices in this project remains the same as the Credentials Change and Firmware Update project. This means that the Ansible playbooks access all the devices in scope through an SSH connection.
 
-#### 2.4.4.2. Oxidized
+#### 3.3.3.2. Oxidized
 
 This project uses the same connection as the Oxidized project. Thus, it still remains with the Oxidized models accessing all the devices in scope through an SSH connection only.
 
-## 2.5. Inventory Management
+## 3.4. Inventory Management
 
-### 2.5.1 Introduction
-
-With this feature, we intend to improve the use of the Ansible and Oxidized inventory list using the Netbox API as a source of information. This feature introduces two improvements:
-
-1. The Ansible projects that are using the common module can generate an updated list of inventory from the Netbox;
-2. The Oxidized project will automatically update the devices list from the Netbox API.
-
-The goal is to improve the inventory list of devices generation, which was previously updated manually by the WeWork team on the GitHub data repository.
-
-### 2.5.2. Implementation
+### 3.4.2. Implementation
 
 This tool was implemented considering Netbox as the source of information.
 
@@ -154,7 +89,7 @@ As Netbox contains a huge list of devices that is not in scope for the Ansible o
 - Regions: AMER, APAC, EMEA, and LATAM. This is a dynamic filter, and the user can select one or more regions on the configurations files that are described with more details on the **Instructions**;
 - Vendors: Brocade, Cisco, Juniper, Fortinet, Opengear, Palo-Alto, and Ruckus SmartZone. For Ansible, the user can select one or more vendors on the configuration file. Oxidized will use all these vendors. More details are in the **Instructions** section.
 
-#### 2.5.2.1. Ansible
+#### 3.4.2.1. Ansible
 
 The **Credentials Change** and **Firmware Update** projects are using the `ansible-docker` repo as a submodule and it was updated with the `ansible-netbox-inventory` repo which contains the core functionality of the Netbox connection, and the main filters as described above.
 
@@ -214,7 +149,7 @@ The `name_not_ends_with` field is the negative filter of `name_ends_with`.
 
 After you set the Netbox configuration, you can execute the `<project_folder>/playbooks/get_inventory_file.yml` playbook to generate the `<project_folder>/playbooks/hosts.ini` file. Follow the **Instructions** for more details.
 
-#### 2.5.2.2. Oxidized
+#### 3.4.2.2. Oxidized
 
 The Oxidized project was updated to use the `ansible-netbox-inventory` repo that contains the core functionality of the Netbox connection, and the main filters as described above. The `netbox_inventory.py` is a Python script that uses the `ansible-net-inventory` common module to fetch the information from Netbox and parses the inventory list with the Oxidized expected format.
 
@@ -232,20 +167,16 @@ Also, the user can set the region with one or more regions in a list format (i.e
 
 Oxidized runs on a container that has a cron job that is executed every 50 minutes. Thus, the inventory file will be refreshed in this period of time.
 
-### 2.5.3. Requirements
+### 3.4.3. Requirements
 
 This tool only requires the Netbox configuration on the projects. The **General Requirements** explain how to generate the Netbox read-only token to be used on the projects.
 
 Apart from that, all the requirements remain the same that the previous versions. Thus, you only need to have **Docker** installed in the host machine and the repo projects updated and configured.
 
-# 3. Conclusion
+# 4. Conclusion
 
 From the initial project discussion, we were able to finalize all milestones listed in the Requirements section and achieve the desired goal of connecting the Oxidized deployment and the Ansible-based tools dynamically to Netbox.
 
 Different meetings were hosted with WeWork to ensure the tools met their expectations. Security concerns were also taken into consideration keeping the best interest of WeWork in mind.
 
 All documentation and codebase were shared with WeWork.
-
-# 4. References
-
-▪ [1] Docker, What is a container, [link](https://www.google.com/url?q=https://www.docker.com/resources/what-container&sa=D&source=editors&ust=1659439473827457&usg=AOvVaw2ucvQTXBGhqwWNc_pg-fR7)
